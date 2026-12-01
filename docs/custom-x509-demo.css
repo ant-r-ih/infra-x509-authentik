@@ -1,0 +1,91 @@
+/* @theme custom-x509-demo */
+/* Author: Katsushi Kobayashi */
+
+@import "default";
+
+section {
+    font-size: 20px;
+    width: 1280px;
+    height: 720px;
+    margin: 0.1em;
+    table { display:table; font-size: 18px; }
+}
+section {
+  font-size: 20px;
+}
+
+section ul,
+section ol {
+  font-size: 1em;
+}
+
+section ul ul,
+section ol ol,
+section ul ol,
+section ol ul {
+  font-size: 0.90em;
+}
+
+section ul ul ul,
+section ol ol ol,
+section ul ul ol,
+section ol ol ul,
+section ul ol ul,
+section ol ul ol {
+  font-size: 0.85em;
+}
+:root {
+  --fw: 1;
+}
+
+.flex {
+  display: flex;
+  gap: 1em;
+}
+
+.sa {
+  justify-content: space-around;
+}
+
+.sb {
+  justify-content: space-between;
+}
+
+.sa div,
+.sb div {
+  margin: 0.1em;
+}
+
+.fw div {
+  flex: var(--fw);
+}
+
+/* Data tables stay tables inside columns (no flex grid rules here). */
+.fw table {
+  font-size: 17px;
+}
+
+/* ----- List levels ----- */
+.flex li,
+.flex ol,
+.flex ul {
+  font-size: 0.95em;
+}
+
+.flex li li,
+.flex ol ol,
+.flex ul ul {
+  font-size: 0.95em;
+}
+
+.flex li li li,
+.flex ol ol ol,
+.flex ul ul ul {
+  font-size: 0.95em;
+}
+
+.flex li li li li,
+.flex ol ol ol ol,
+.flex ul ul ul ul {
+  font-size: 0.95em;
+}

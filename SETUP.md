@@ -80,8 +80,10 @@ The default login card contains username and password on one page and enables
 Passkey autofill through the WebAuthn validation stage. Focus the username field
 to select a saved passkey in a supporting browser; this path does not require
 a username or password. Password fields remain available as an alternative.
-The card says “クライアント証明書をお持ちですか？” and its
-“こちらからアクセスしてください。” link opens `/if/flow/cert-onboarding/`.
+The card says “First time here, or forgot your password?” and its
+“Continue with your client certificate.” link opens `/if/flow/cert-onboarding/`.
+The default brand sets `settings.locale: en`, so Authentik's own UI text is
+English unless a user picks another language; no per-user setting is needed.
 The same entry point handles both first-time enrollment and existing users.
 The identification stage runs the password stage inline; its separate flow
 binding is removed to avoid a second password page. MFA remains a separate step
@@ -437,6 +439,22 @@ but certificate onboarding must not authenticate the user. An untrusted supplied
 certificate must be rejected. Check `kubectl get pods -n authentik-edge` and
 target group health.
 
+## Monitoring and logs (AWS only)
+
+With `observability_enabled = true` (the default), Terraform installs the
+`amazon-cloudwatch-observability` EKS add-on and turns on EKS control plane logs:
+
+| What | Where |
+|---|---|
+| Node and Pod CPU, memory, network, restarts | CloudWatch Container Insights |
+| Container logs: Authentik server/worker, RADIUS outpost, ssh-demo, nginx | `/aws/containerinsights/<cluster>/application` |
+| EKS API, audit and authenticator logs | `/aws/eks/<cluster>/cluster` |
+| AWS API calls | The organization CloudTrail trail (not managed here) |
+
+Log groups keep `log_retention_days` (default 90). For example, ssh-demo
+logins appear as `login user=... result=Access-Accept` and RADIUS outpost
+decisions in the outpost's JSON log lines. The kind deployment is unaffected.
+
 ## EBS volumes and tearing down
 
 The gp3 StorageClass `reclaimPolicy` comes from Terraform `ebs_reclaim_policy`.
@@ -539,10 +557,15 @@ Enrollment on/off remains `-e enrollment_enabled=false` / `true` on the selected
 deployment entry point.
 Certificate onboarding requires a password for new users and users who have not
 finished password setup. No authenticated session is created before it is saved.
-Users who already have a password keep it. Next, the onboarding card offers
-Passkey (selected by default), an authenticator app (TOTP), or “今回はスキップ”. Registration is optional;
+The password page starts with a notice that a password is required and what it
+is used for. Both this page and Settings → Change password apply Authentik's
+default password policy (8+ characters, zxcvbn score 2) and reject `;`: the RADIUS
+outpost's code-based MFA always splits the password at its last `;`
+(goauthentik/authentik#12932, #10299). Authentik re-applies its default
+password-change blueprint on upgrades; rerun the playbook afterwards. Users who already have a password keep it. Next, the onboarding card offers
+Passkey (selected by default), an authenticator app (TOTP), or “Skip for now”. Registration is optional;
 when TOTP is registered, ordinary Web password login requests the second factor.
-RADIUS PAP continues to use the password. Additional authenticators can be added
+RADIUS PAP users with TOTP append the code to the password (`password;123456`). Additional authenticators can be added
 from user settings. Passkeys are scoped to the hostname used during registration,
 so a passkey registered on `auth.kind.test` is for that test site.
 See `kubernetes/authentik/blueprints/onboarding-flow.yaml` for the stages and
@@ -587,7 +610,7 @@ registration challenge. It does not test TLS verification or actual hardware
 Passkey registration; verify those through the browser.
 
 The login card labels the certificate enrollment link as
-“クライアント証明書をお持ちですか？ こちらからアクセスしてください。”
+“First time here, or forgot your password? Continue with your client certificate.”
 The scoped brand CSS is managed in
 `ansible/roles/authentik/files/certificate-login.css`; unrelated brand CSS is
 preserved. This is a display override for Authentik 2026.8's fixed enrollment

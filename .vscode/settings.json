@@ -1,0 +1,4 @@
+{
+  "markdown.marp.themes": ["docs/custom.css", "docs/custom-x509-demo.css"],
+  "markdown.marp.enableHtml": true
+}
