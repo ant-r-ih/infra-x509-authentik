@@ -28,6 +28,8 @@ module "eks" {
   desired_nodes       = var.desired_nodes
   min_nodes           = var.min_nodes
   max_nodes           = var.max_nodes
+  cluster_log_types   = var.observability_enabled ? var.cluster_log_types : []
+  log_retention_days  = var.log_retention_days
   tags                = local.common_tags
 
   # Destroy the nodes before cleaning up their leftover CNI interfaces.
@@ -123,7 +125,10 @@ resource "aws_lb" "radius" {
   tags = { Name = "${var.cluster_name}-shared-nlb" }
 }
 
+# Public RADIUS is off by default: the SSH demo reaches RADIUS inside the cluster,
+# and nothing binds this target group yet, so the listener would only expose a port.
 resource "aws_lb_target_group" "radius_auth" {
+  count       = var.radius_public_enabled ? 1 : 0
   name        = "${var.cluster_name}-radius-1812"
   port        = 1812
   protocol    = "UDP"
@@ -137,13 +142,14 @@ resource "aws_lb_target_group" "radius_auth" {
 }
 
 resource "aws_lb_listener" "radius_auth" {
+  count             = var.radius_public_enabled ? 1 : 0
   load_balancer_arn = aws_lb.radius.arn
   port              = 1812
   protocol          = "UDP"
 
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.radius_auth.arn
+    target_group_arn = aws_lb_target_group.radius_auth[0].arn
   }
 }
 

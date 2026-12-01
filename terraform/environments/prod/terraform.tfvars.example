@@ -27,3 +27,8 @@ acme_email = "admin@example.org"
 
 # Set bootstrap credentials in .env:
 # TF_VAR_authentik_bootstrap_email and TF_VAR_authentik_bootstrap_password
+
+# Optional: copy application logs, resource metrics and EKS audit logs to an
+# existing S3 bucket under a folder (CloudWatch Logs -> Firehose -> S3).
+# s3_archive_bucket = "my-existing-bucket"
+# s3_archive_prefix = "x509-authentik"

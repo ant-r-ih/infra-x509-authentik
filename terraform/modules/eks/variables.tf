@@ -51,3 +51,15 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "cluster_log_types" {
+  type        = list(string)
+  default     = []
+  description = "EKS control plane log types sent to CloudWatch Logs"
+}
+
+variable "log_retention_days" {
+  type        = number
+  default     = 90
+  description = "Retention of the EKS control plane log group"
+}

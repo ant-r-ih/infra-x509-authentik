@@ -28,10 +28,21 @@ resource "aws_iam_role_policy_attachment" "cluster_policy" {
   role       = aws_iam_role.cluster.name
 }
 
+# Created before the cluster so EKS uses it instead of a never-expiring group.
+resource "aws_cloudwatch_log_group" "cluster" {
+  count             = length(var.cluster_log_types) > 0 ? 1 : 0
+  name              = "/aws/eks/${var.cluster_name}/cluster"
+  retention_in_days = var.log_retention_days
+  tags              = var.tags
+}
+
 resource "aws_eks_cluster" "main" {
   name     = var.cluster_name
   version  = var.kubernetes_version
   role_arn = aws_iam_role.cluster.arn
+
+  # Control plane logs (API, audit, authenticator) to CloudWatch Logs.
+  enabled_cluster_log_types = var.cluster_log_types
 
   vpc_config {
     subnet_ids              = var.private_subnet_ids
@@ -47,7 +58,7 @@ resource "aws_eks_cluster" "main" {
   }
 
   tags       = merge(var.tags, { Name = var.cluster_name })
-  depends_on = [aws_iam_role_policy_attachment.cluster_policy]
+  depends_on = [aws_iam_role_policy_attachment.cluster_policy, aws_cloudwatch_log_group.cluster]
 }
 
 # OIDC provider for IRSA (IAM Roles for Service Accounts)

@@ -127,4 +127,10 @@ resource "aws_security_group" "eks_nodes" {
   }
 
   tags = merge(var.tags, { Name = "${var.name}-eks-nodes-sg" })
+
+  # The AWS Load Balancer Controller adds TargetGroupBinding rules to this group;
+  # do not strip them on every apply.
+  lifecycle {
+    ignore_changes = [ingress]
+  }
 }

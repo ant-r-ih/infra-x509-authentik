@@ -46,6 +46,30 @@ variable "ssh_demo_enabled" {
   description = "Expose the RADIUS-authenticated SSH demo device on NLB TCP 22"
 }
 
+variable "observability_enabled" {
+  type        = bool
+  default     = true
+  description = "CloudWatch Container Insights, application logs (Fluent Bit) and EKS control plane logs"
+}
+
+variable "cluster_log_types" {
+  type        = list(string)
+  default     = ["api", "audit", "authenticator"]
+  description = "EKS control plane log types sent to CloudWatch Logs"
+}
+
+variable "log_retention_days" {
+  type        = number
+  default     = 90
+  description = "Retention of the EKS and Container Insights log groups"
+}
+
+variable "radius_public_enabled" {
+  type        = bool
+  default     = false
+  description = "Create the NLB UDP 1812 listener and target group (not bound to the RADIUS Service yet)"
+}
+
 variable "api_allowed_cidrs" {
   type        = list(string)
   default     = ["0.0.0.0/0"]
@@ -103,4 +127,16 @@ variable "acme_server" {
   type        = string
   default     = "https://acme-v02.api.letsencrypt.org/directory"
   description = "Use the Let's Encrypt staging directory for initial HTTP01 tests"
+}
+
+variable "s3_archive_bucket" {
+  type        = string
+  default     = ""
+  description = "Existing S3 bucket that receives a copy of application logs, resource metrics and EKS audit logs (empty: off)"
+}
+
+variable "s3_archive_prefix" {
+  type        = string
+  default     = "x509-authentik"
+  description = "Folder (key prefix) in s3_archive_bucket"
 }

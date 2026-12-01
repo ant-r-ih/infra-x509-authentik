@@ -20,7 +20,7 @@ output "nlb_http_target_group_arn" {
 }
 
 output "radius_target_group_arn" {
-  value       = aws_lb_target_group.radius_auth.arn
+  value       = var.radius_public_enabled ? aws_lb_target_group.radius_auth[0].arn : ""
   description = "ARN of the RADIUS NLB target group"
 }
 
