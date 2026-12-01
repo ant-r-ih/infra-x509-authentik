@@ -98,7 +98,7 @@ def complete_onboarding(browser):
         challenge = r.json()
         if challenge.get('component') != 'ak-stage-prompt':
             break
-        fields = {f['field_key'] for f in challenge['fields']}
+        fields = {f['field_key'] for f in challenge['fields']} - {'password_notice'}
         if fields == {'password', 'password_repeat'}:
             data = {'password': config['authentik_bootstrap_password'],
                     'password_repeat': config['authentik_bootstrap_password']}

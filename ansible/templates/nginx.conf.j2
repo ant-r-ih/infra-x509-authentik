@@ -17,6 +17,12 @@ http {
         default upgrade;
         '' close;
     }
+    # Authentik applies the browser language to signed-in users after the brand
+    # default; put the site default first and keep the browser's list as fallback.
+    map $http_accept_language $authentik_accept_language {
+        default "{{ authentik_default_locale | default('en') }}, $http_accept_language";
+        '' "{{ authentik_default_locale | default('en') }}";
+    }
 {% if proxy_protocol_enabled | default(false) %}
     # Only explicitly trusted upstream proxies may supply a client address.
 {% for cidr in proxy_protocol_trusted_cidrs %}
@@ -58,6 +64,7 @@ http {
             proxy_set_header Forwarded "";
             proxy_set_header Upgrade $http_upgrade;
             proxy_set_header Connection $connection_upgrade;
+            proxy_set_header Accept-Language $authentik_accept_language;
             proxy_read_timeout 300s;
             # Overwrite the identity header; the flow parses the actual X.509.
             proxy_set_header X-Amzn-Mtls-Clientcert-Leaf $ssl_client_escaped_cert;

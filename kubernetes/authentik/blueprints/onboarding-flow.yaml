@@ -227,50 +227,91 @@ entries:
         return request.context.get("prompt_data", {}).get("onboarding_authenticator") == "passkey"
 
   # Dedicated fields: do not change Authentik's shared password prompts.
+  # The notice is display-only; Authentik ignores any value submitted for it.
+  - model: authentik_stages_prompt.prompt
+    identifiers:
+      name: cert-onboarding-password-notice
+    attrs:
+      field_key: password_notice
+      label: "Set your password"  # required by the API; not shown for alerts
+      type: alert_info
+      required: false
+      order: 0
+      initial_value: &password_notice "Please set a password (required). You will use it to sign in without your certificate and to log in to RADIUS devices such as SSH. It cannot contain ';'."
+      placeholder: *password_notice
   - model: authentik_stages_prompt.prompt
     identifiers:
       name: cert-onboarding-password
     attrs:
       field_key: password
-      label: "パスワード"
+      label: "New password"
       type: password
       required: true
-      order: 0
+      order: 1
   - model: authentik_stages_prompt.prompt
     identifiers:
       name: cert-onboarding-password-repeat
     attrs:
       field_key: password_repeat
-      label: "パスワード（確認）"
+      label: "Confirm new password"
       type: password
       required: true
-      order: 1
+      order: 2
+  # The RADIUS outpost (code-based MFA) always splits the password at its last
+  # ';' to find a TOTP code, so a ';' in a password breaks RADIUS/SSH logins.
+  # Upstream treats this as intended (goauthentik/authentik#12932, #10299).
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: password-no-semicolon
+    attrs:
+      expression: |
+        password = request.context.get("prompt_data", {}).get("password", "")
+        if ";" in password:
+            ak_message("Passwords cannot contain ';'. It separates the TOTP code in SSH/RADIUS logins.")
+            return False
+        return True
+
   - model: authentik_stages_prompt.promptstage
     identifiers:
       name: cert-onboarding-prompt-password
     attrs:
       continue_flow_without_input: false
+      # Same strength rule as Authentik's password change, plus no ';'.
+      validation_policies:
+        - !Find [authentik_policies_password.passwordpolicy, [name, default-password-change-password-policy]]
+        - !Find [authentik_policies_expression.expressionpolicy, [name, password-no-semicolon]]
       fields:
+        - !Find [authentik_stages_prompt.prompt, [name, cert-onboarding-password-notice]]
         - !Find [authentik_stages_prompt.prompt, [name, cert-onboarding-password]]
         - !Find [authentik_stages_prompt.prompt, [name, cert-onboarding-password-repeat]]
+
+  # Settings -> Change password (Authentik's default flow): keep its policy, add no ';'.
+  # Authentik re-applies its default blueprint on upgrades; each deploy re-adds this.
+  - model: authentik_stages_prompt.promptstage
+    identifiers:
+      name: default-password-change-prompt
+    attrs:
+      validation_policies:
+        - !Find [authentik_policies_password.passwordpolicy, [name, default-password-change-password-policy]]
+        - !Find [authentik_policies_expression.expressionpolicy, [name, password-no-semicolon]]
 
   - model: authentik_stages_prompt.prompt
     identifiers:
       name: cert-onboarding-authenticator-choice
     attrs:
       field_key: onboarding_authenticator
-      label: "MFA／Passkey の登録（任意）"
+      label: "Register a passkey or MFA (optional)"
       type: radio-button-group
       required: true
       order: 0
       initial_value: passkey
-      sub_text: "今回はスキップして、後からユーザー設定で登録することもできます。"
+      sub_text: "You can skip this now and register one later in your user settings."
       placeholder_expression: true
       placeholder: |
         return [
-            {"label": "Passkey を登録", "value": "passkey"},
-            {"label": "認証アプリ（TOTP）を登録", "value": "totp"},
-            {"label": "今回はスキップ", "value": "skip"},
+            {"label": "Register a passkey", "value": "passkey"},
+            {"label": "Register an authenticator app (TOTP)", "value": "totp"},
+            {"label": "Skip for now", "value": "skip"},
         ]
   - model: authentik_stages_prompt.promptstage
     identifiers:
@@ -283,7 +324,7 @@ entries:
     identifiers:
       name: cert-onboarding-totp
     attrs:
-      friendly_name: "認証アプリ（TOTP）"
+      friendly_name: "Authenticator app (TOTP)"
       digits: 6
   - model: authentik_stages_authenticator_webauthn.authenticatorwebauthnstage
     identifiers:

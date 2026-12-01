@@ -1,6 +1,7 @@
 # Authentik Blueprint: RADIUS Outpost + Provider
 #
-# RADIUS auth: username (member number) or email + password
+# RADIUS auth: username (member number) or email + password; users with TOTP
+# append the code to the password (password;123456)
 # Authentik RADIUS outpost listens on UDP 1812
 #
 # The RADIUS outpost runs as a separate Deployment in the cluster,
@@ -13,7 +14,7 @@ metadata:
     blueprints.goauthentik.io/description: "RADIUS provider and outpost for password auth"
 
 entries:
-  # Authentication flow for RADIUS (password only, no MFA stage for now)
+  # Authentication flow for RADIUS
   - model: authentik_flows.flow
     identifiers:
       slug: radius-authentication
@@ -44,6 +45,17 @@ entries:
       name: radius-password
       backends:
         - authentik.core.auth.InbuiltBackend
+
+  # TOTP check for users who set it up; others skip. The outpost splits the
+  # code from the password (provider mfa_support).
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    identifiers:
+      name: radius-mfa-validation
+    attrs:
+      name: radius-mfa-validation
+      device_classes:
+        - totp
+      not_configured_action: skip
 
   # User login stage
   - model: authentik_stages_user_login.userloginstage
@@ -76,6 +88,15 @@ entries:
   - model: authentik_flows.flowstagebinding
     identifiers:
       target: !Find [authentik_flows.flow, [slug, radius-authentication]]
+      order: 25
+    attrs:
+      target: !Find [authentik_flows.flow, [slug, radius-authentication]]
+      stage: !Find [authentik_stages_authenticator_validate.authenticatorvalidatestage, [name, radius-mfa-validation]]
+      order: 25
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !Find [authentik_flows.flow, [slug, radius-authentication]]
       order: 30
     attrs:
       target: !Find [authentik_flows.flow, [slug, radius-authentication]]
@@ -103,6 +124,7 @@ entries:
       invalidation_flow: !Find [authentik_flows.flow, [slug, radius-invalidation]]
       shared_secret: {{ radius_shared_secret | default('CHANGE_ME_RADIUS_SECRET') | to_json }}
       client_networks: {{ radius_client_networks | to_json }}
+      mfa_support: true
 
 {% if radius_enabled %}
   # The outpost API only exposes providers linked to an application.

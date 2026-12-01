@@ -6,7 +6,7 @@
     visibility: hidden;
 }
 .pf-c-login__main-footer-band-item:has(> a[data-ouia-component-id="enroll"][href*="/if/flow/cert-onboarding/"])::before {
-    content: "クライアント証明書をお持ちですか？";
+    content: "First time here, or forgot your password?";
     display: block;
     font-size: 1rem;
     visibility: visible;
@@ -16,7 +16,7 @@ a[data-ouia-component-id="enroll"][href*="/if/flow/cert-onboarding/"] {
     visibility: visible;
 }
 a[data-ouia-component-id="enroll"][href*="/if/flow/cert-onboarding/"]::after {
-    content: "こちらからアクセスしてください。";
+    content: " Continue with your client certificate.";
     font-size: 1rem;
     visibility: visible;
 }

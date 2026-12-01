@@ -61,7 +61,8 @@ def main():
         return s, get(s, executor)
 
     def fields(challenge):
-        return {f['field_key'] for f in challenge.get('fields', [])}
+        # The password notice is display-only text, not an input.
+        return {f['field_key'] for f in challenge.get('fields', [])} - {'password_notice'}
 
     def choice(s, challenge):
         assert challenge['component'] == 'ak-stage-prompt', challenge.get('component')
@@ -96,8 +97,11 @@ def main():
             s, c = start(leaf)
             assert fields(c) == {'password', 'password_repeat'}, fields(c)
             anonymous(s)
+            # ';' breaks RADIUS code-based MFA; short passwords fail the strength policy.
             for data in ({}, {'password': '', 'password_repeat': ''},
-                         {'password': 'valid-test-password', 'password_repeat': 'mismatch'}):
+                         {'password': 'valid-test-password', 'password_repeat': 'mismatch'},
+                         {'password': 'semi;colon-Passw0rd-2026', 'password_repeat': 'semi;colon-Passw0rd-2026'},
+                         {'password': 'short', 'password_repeat': 'short'}):
                 c = post(s, {'component': 'ak-stage-prompt', **data})
                 assert fields(c) == {'password', 'password_repeat'}
                 assert c.get('response_errors'), 'Invalid password must be rejected'

@@ -11,6 +11,8 @@ client_ca_bundle_path: "{{ playbook_dir }}/../../pki/ca-bundle.pem"
 authentik_version: "2026.8.3"
 cnpg_version: "1.24.0"
 enrollment_enabled: true
+# Site-wide UI language; overrides the browser's language unless a user picks one.
+authentik_default_locale: en
 
 # Environment supplies the kubeconfig; no implicit use of ~/.kube/config.
 deployment_profile: native
