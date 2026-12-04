@@ -23,7 +23,9 @@ entries:
       title: "RADIUS Authentication"
       slug: radius-authentication
       designation: authentication
-      authentication: none
+      # Only the outpost may run this flow: it skips the web login's checks,
+      # so a browser or API client must not be able to start it directly.
+      authentication: require_outpost
 
   # Identification stage: resolve username to user
   - model: authentik_stages_identification.identificationstage
