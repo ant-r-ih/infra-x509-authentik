@@ -355,8 +355,10 @@ ensure the inventory's `project_path` refers to that account's Terraform project
 Set `ssh_demo_enabled = true` in `terraform.tfvars` and apply. Terraform adds an
 NLB TCP 22 listener forwarding to the `ssh-demo` Pods on 2222, and rules in the
 VPC default network ACL allowing TCP 22 only from `vpc_cidr` and `allowed_cidrs`
-(the NLB has no security group). Then rerun the playbook; the Terraform inventory
-enables the demo when its target group exists. Connect on the standard port
+(the NLB has no security group). The target group preserves the client address,
+which the device sends to RADIUS as Calling-Station-Id; the playbook therefore
+lets `allowed_cidrs` reach the Pods on 2222. Then rerun the playbook; the
+Terraform inventory enables the demo when its target group exists. Connect on the standard port
 (kind uses 2222) with the username (certificate CN number) or the email address:
 
 ```sh

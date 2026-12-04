@@ -269,6 +269,8 @@ resource "aws_lb_listener" "acme_http" {
 
 # Optional SSH demo device (logins checked via RADIUS). Public TCP 22 forwards
 # to the Pod's port 2222; the NACL rules below restrict it to allowed_cidrs.
+# The client address is preserved: the device sends it to RADIUS as
+# Calling-Station-Id, so the Pod's security group admits allowed_cidrs.
 resource "aws_lb_target_group" "ssh_demo" {
   count                = var.ssh_demo_enabled ? 1 : 0
   name_prefix          = "ssh-"
@@ -276,7 +278,7 @@ resource "aws_lb_target_group" "ssh_demo" {
   protocol             = "TCP"
   vpc_id               = module.vpc.vpc_id
   target_type          = "ip"
-  preserve_client_ip   = false
+  preserve_client_ip   = true
   deregistration_delay = 30
   health_check {
     protocol = "TCP"

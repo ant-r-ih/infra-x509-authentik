@@ -103,7 +103,8 @@ spec:
 {% endif %}
 {% if deployment_profile == 'aws_nlb' %}
 ---
-# NACL rules in Terraform restrict public TCP 22 to allowed_cidrs.
+# NACL rules in Terraform restrict public TCP 22 to allowed_cidrs. The target
+# group preserves client addresses, so connections arrive from those CIDRs.
 apiVersion: elbv2.k8s.aws/v1beta1
 kind: TargetGroupBinding
 metadata:
@@ -117,6 +118,9 @@ spec:
     ingress:
       - from:
           - ipBlock: {cidr: {{ vpc_cidr | to_json }}}
+{% for cidr in allowed_cidrs_json | from_json %}
+          - ipBlock: {cidr: {{ cidr | to_json }}}
+{% endfor %}
         ports:
           - {protocol: TCP, port: 2222}
 {% endif %}

@@ -44,7 +44,7 @@ class Device(asyncssh.SSHServer):
             try:
                 code, _ = await asyncio.get_running_loop().run_in_executor(
                     None, access_request, RADIUS_HOST, RADIUS_PORT, RADIUS_SECRET,
-                    username, password, HOSTNAME, 10)
+                    username, password, HOSTNAME, 10, self.peer)
             except (OSError, AssertionError) as e:
                 log.warning('RADIUS %s:%d error: %s', RADIUS_HOST, RADIUS_PORT, e)
         accepted = code == ACCESS_ACCEPT
