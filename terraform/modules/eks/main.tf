@@ -100,16 +100,26 @@ resource "aws_iam_role_policy_attachment" "node_policies" {
   role       = aws_iam_role.node.name
 }
 
-# Graviton ARM64 Spot instance node group
-resource "aws_eks_node_group" "spot" {
+locals {
+  node_group_suffix = var.node_capacity_type == "SPOT" ? "spot" : "ondemand"
+}
+
+moved {
+  from = aws_eks_node_group.spot
+  to   = aws_eks_node_group.main
+}
+
+# Graviton ARM64 node group. The name carries the capacity type so that a
+# capacity change creates the new group before the old one is drained.
+resource "aws_eks_node_group" "main" {
   cluster_name    = aws_eks_cluster.main.name
-  node_group_name = "${var.cluster_name}-spot"
+  node_group_name = "${var.cluster_name}-${local.node_group_suffix}"
   node_role_arn   = aws_iam_role.node.arn
   subnet_ids      = var.private_subnet_ids
-  capacity_type   = "SPOT"
+  capacity_type   = var.node_capacity_type
   ami_type        = "AL2023_ARM_64_STANDARD"
 
-  instance_types = var.spot_instance_types
+  instance_types = var.node_instance_types
 
   scaling_config {
     desired_size = var.desired_nodes
@@ -126,12 +136,13 @@ resource "aws_eks_node_group" "spot" {
     version = aws_launch_template.node.latest_version
   }
 
-  tags = merge(var.tags, { Name = "${var.cluster_name}-spot" })
+  tags = merge(var.tags, { Name = "${var.cluster_name}-${local.node_group_suffix}" })
 
   depends_on = [aws_iam_role_policy_attachment.node_policies]
 
   lifecycle {
-    ignore_changes = [scaling_config[0].desired_size]
+    create_before_destroy = true
+    ignore_changes        = [scaling_config[0].desired_size]
   }
 }
 

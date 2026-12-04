@@ -282,8 +282,10 @@ exercise manual scaling; automatic HPA decisions need a metrics-enabled test.
 
 ## Existing AWS/NLB architecture
 
-EKS nodes use Graviton Spot instances (`t4g.medium` / `t4g.large`) with the
-`AL2023_ARM_64_STANDARD` AMI. Any additional container images must support ARM64.
+EKS nodes use on-demand Graviton instances (`t4g.large`) with the
+`AL2023_ARM_64_STANDARD` AMI. PostgreSQL's EBS volume is bound to one AZ, so a
+Spot reclaim that leaves no node in that AZ stops the database; set
+`node_capacity_type = "SPOT"` only for short-lived test clusters. Any additional container images must support ARM64.
 
 Terraform manages a shared NLB with TCP 80/443 and RADIUS UDP 1812 listeners.
 Both HTTP target groups use IP targets; only HTTPS uses PROXY protocol v2.

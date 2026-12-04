@@ -14,7 +14,8 @@ ssh_demo_enabled = false
 api_allowed_cidrs = ["0.0.0.0/0"]
 
 kubernetes_version  = "1.37"
-spot_instance_types = ["t4g.medium", "t4g.large"]
+node_capacity_type  = "ON_DEMAND"
+node_instance_types = ["t4g.large"]
 desired_nodes       = 2
 min_nodes           = 1
 max_nodes           = 4

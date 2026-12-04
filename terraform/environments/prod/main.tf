@@ -24,7 +24,8 @@ module "eks" {
   node_sg_id          = module.vpc.eks_nodes_sg_id
   additional_sg_id    = module.vpc.eks_nodes_sg_id
   api_allowed_cidrs   = var.api_allowed_cidrs
-  spot_instance_types = var.spot_instance_types
+  node_capacity_type  = var.node_capacity_type
+  node_instance_types = var.node_instance_types
   desired_nodes       = var.desired_nodes
   min_nodes           = var.min_nodes
   max_nodes           = var.max_nodes
