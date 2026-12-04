@@ -124,7 +124,7 @@
     body_format: json
     body:
       policy: "{{ lookup_policy.json.results[0].pk }}"
-      target: "{{ fsb.json.results[0].pk }}"
+      target: "{{ fsb.json.results[0].policybindingmodel_ptr_id }}"
       order: 0
       enabled: true
     status_code: [201]
@@ -155,7 +155,7 @@
     body_format: json
     body:
       policy: "{{ create_policy.json.results[0].pk }}"
-      target: "{{ fsb.json.results[0].pk }}"
+      target: "{{ fsb.json.results[0].policybindingmodel_ptr_id }}"
       order: 1
       enabled: "{{ enrollment_enabled | bool }}"
     status_code: [201]
@@ -168,10 +168,13 @@
     headers:
       Authorization: "Bearer {{ authentik_api_token }}"
     body_format: json
+    # 2026.11 validates policy and target even on PATCH, and resolves a written
+    # target by its PolicyBindingModel pk, not the flow-stage-binding pk that
+    # reads return.
     body:
       enabled: "{{ enrollment_enabled | bool }}"
       policy: "{{ create_policy.json.results[0].pk }}"
-      target: "{{ create_binding_check.json.results[0].target }}"
+      target: "{{ fsb.json.results[0].policybindingmodel_ptr_id }}"
     status_code: [200]
   when: create_binding_check.json.pagination.count > 0
 
@@ -225,7 +228,7 @@
     body_format: json
     body:
       policy: "{{ new_user_gate_policy.json.results[0].pk }}"
-      target: "{{ fsb30.json.results[0].pk }}"
+      target: "{{ fsb30.json.results[0].policybindingmodel_ptr_id }}"
       order: 0
       enabled: true
     status_code: [201]
@@ -244,7 +247,7 @@
     body_format: json
     body:
       policy: "{{ new_user_gate_policy.json.results[0].pk }}"
-      target: "{{ fsb40.json.results[0].pk }}"
+      target: "{{ fsb40.json.results[0].policybindingmodel_ptr_id }}"
       order: 0
       enabled: true
     status_code: [201]

@@ -8,7 +8,7 @@ nginx_image: "nginx:1.30.4-alpine"
 nginx_replicas: 2
 startup_timeout: 1800
 client_ca_bundle_path: "{{ playbook_dir }}/../../pki/ca-bundle.pem"
-authentik_version: "2026.8.3"
+authentik_version: "2026.11.0"
 cnpg_version: "1.24.0"
 enrollment_enabled: true
 # Site-wide UI language; overrides the browser's language unless a user picks one.
