@@ -10,6 +10,8 @@ allowed_cidrs = ["0.0.0.0/0"]
 ebs_reclaim_policy = "Retain"
 # RADIUS-authenticated SSH demo device on NLB TCP 22.
 ssh_demo_enabled = false
+# Tag of a locally built RADIUS outpost image; creates an ECR repository for it.
+radius_image_tag = ""
 # EKS API access for operators; restrict to your management network.
 api_allowed_cidrs = ["0.0.0.0/0"]
 

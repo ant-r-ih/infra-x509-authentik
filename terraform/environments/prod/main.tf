@@ -237,6 +237,20 @@ resource "ansible_host" "deploy" {
     authentik_bootstrap_email    = var.authentik_bootstrap_email
     authentik_api_token          = random_password.authentik_api_token.result
     radius_shared_secret         = random_password.radius_shared_secret.result
+
+    radius_image = var.radius_image_tag != "" ? "${aws_ecr_repository.radius[0].repository_url}:${var.radius_image_tag}" : ""
+  }
+}
+
+# Optional repository for a locally built RADIUS outpost (for example one with
+# an upstream patch not yet released). Destroyed with the environment.
+resource "aws_ecr_repository" "radius" {
+  count                = var.radius_image_tag != "" ? 1 : 0
+  name                 = "${var.cluster_name}/radius"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = true
+  image_scanning_configuration {
+    scan_on_push = true
   }
 }
 

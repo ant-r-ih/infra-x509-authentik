@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class BlueprintLoader(yaml.SafeLoader):
     pass
 BlueprintLoader.add_constructor('!Find', lambda loader, node: loader.construct_sequence(node, deep=True))
+BlueprintLoader.add_constructor('!KeyOf', lambda loader, node: ('KeyOf', loader.construct_scalar(node)))
 
 class NativeTemplates(unittest.TestCase):
     def setUp(self):
@@ -75,9 +76,32 @@ class NativeTemplates(unittest.TestCase):
         self.assertNotIn('CHANGE_ME_RADIUS_SECRET', text)
         self.assertIn('authentik-server.authentik.svc.cluster.local', text)
         entries = yaml.load(text, Loader=BlueprintLoader)['entries']
-        binding = next(e for e in entries if e['model'] == 'authentik_policies.policybinding')
-        self.assertEqual(binding['attrs']['target'], ['authentik_core.application', ['slug', 'radius']])
+        binding = next(e for e in entries if e['model'] == 'authentik_policies.policybinding'
+                       and e['attrs'].get('target') == ['authentik_core.application', ['slug', 'radius']])
         self.assertEqual(binding['attrs']['group'], ['authentik_core.group', ['name', 'radius-users']])
+
+    def test_radius_login_source_is_recorded_without_refusing_logins(self):
+        entries = yaml.load(self.render('radius-blueprint.yaml.j2', radius_enabled=False),
+                            Loader=BlueprintLoader)['entries']
+        flow = next(e for e in entries if e['model'] == 'authentik_flows.flow'
+                    and e['identifiers']['slug'] == 'radius-authentication')
+        self.assertEqual(flow['attrs']['authentication'], 'require_outpost')
+        login = next(e for e in entries if e.get('id') == 'radius-binding-user-login')
+        self.assertIs(login['attrs']['evaluate_on_plan'], False)
+        self.assertIs(login['attrs']['re_evaluate_policies'], True)
+        policy = next(e for e in entries if e['model'] == 'authentik_policies_expression.expressionpolicy'
+                      and e['identifiers']['name'] == 'radius-login-source')
+        self.assertIn('calling_station_id', policy['attrs']['expression'])
+        self.assertTrue(policy['attrs']['expression'].rstrip().endswith('return True'))
+        binding = next(e for e in entries if e['model'] == 'authentik_policies.policybinding'
+                       and e['identifiers']['target'] == ('KeyOf', 'radius-binding-user-login'))
+        self.assertIs(binding['attrs']['failure_result'], True)
+
+    def test_radius_image_defaults_to_upstream_and_can_be_overridden(self):
+        image = lambda **o: next(o for o in yaml.safe_load_all(self.render('radius.yaml.j2', **o))
+                                 if o['kind'] == 'Deployment')['spec']['template']['spec']['containers'][0]['image']
+        self.assertEqual(image(), 'ghcr.io/goauthentik/radius:' + self.values['authentik_version'])
+        self.assertEqual(image(radius_image='registry.example.org/radius:patched'), 'registry.example.org/radius:patched')
 
     def test_ssh_demo_runs_unprivileged_and_binds_nlb_only_on_aws(self):
         docs = list(yaml.safe_load_all(self.render('ssh-demo.yaml.j2')))

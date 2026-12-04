@@ -74,3 +74,8 @@ output "radius_shared_secret" {
   value     = random_password.radius_shared_secret.result
   sensitive = true
 }
+
+output "radius_ecr_repository_url" {
+  description = "ECR repository for a locally built RADIUS outpost image (empty unless radius_image_tag is set)"
+  value       = var.radius_image_tag != "" ? aws_ecr_repository.radius[0].repository_url : ""
+}

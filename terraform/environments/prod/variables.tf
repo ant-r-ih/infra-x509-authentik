@@ -46,6 +46,12 @@ variable "ssh_demo_enabled" {
   description = "Expose the RADIUS-authenticated SSH demo device on NLB TCP 22"
 }
 
+variable "radius_image_tag" {
+  type        = string
+  default     = ""
+  description = "Tag of a locally built RADIUS outpost image in this project's ECR repository; empty uses the upstream image"
+}
+
 variable "observability_enabled" {
   type        = bool
   default     = true

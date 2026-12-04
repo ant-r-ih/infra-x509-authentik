@@ -375,6 +375,29 @@ with a Terraform-generated `radius_shared_secret`
 (`terraform -chdir=terraform/environments/prod output -raw radius_shared_secret`).
 The NLB UDP 1812 listener is not yet bound to that Service.
 
+### RADIUS request attributes
+
+The SSH demo device sends the SSH client's address as `Calling-Station-Id`.
+The `radius-login-source` policy adds it, with `NAS-Identifier` and
+`NAS-IP-Address`, to the `login` event as `auth_method_args.radius`; it never
+refuses a login. Upstream outposts drop these attributes until
+[goauthentik/authentik#28505](https://github.com/goauthentik/authentik/pull/28505)
+is released, so the login event has no `radius` entry with the default image.
+
+To run a patched outpost, set `radius_image_tag` in `terraform.tfvars` and apply;
+Terraform creates an ECR repository (`radius_ecr_repository_url`, destroyed with
+the environment) and passes the image to Ansible as `radius_image`. Push an ARM64
+image with that tag, then rerun the playbook:
+
+```sh
+REPO=$(terraform -chdir=terraform/environments/prod output -raw radius_ecr_repository_url)
+aws ecr get-login-password --profile <profile> | docker login --username AWS --password-stdin "${REPO%%/*}"
+docker tag local/authentik-radius:<tag> "$REPO:<tag>" && docker push "$REPO:<tag>"
+```
+
+Build the image from the same authentik version as the server. Leave
+`radius_image_tag` empty to use `ghcr.io/goauthentik/radius:<authentik_version>`.
+
 ## HTTP01 validation and DNS
 
 The DNS operator only needs to point `authentik_domain` at `nlb_dns_name`

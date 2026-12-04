@@ -97,6 +97,7 @@ entries:
       order: 25
 
   - model: authentik_flows.flowstagebinding
+    id: radius-binding-user-login
     identifiers:
       target: !Find [authentik_flows.flow, [slug, radius-authentication]]
       order: 30
@@ -104,6 +105,44 @@ entries:
       target: !Find [authentik_flows.flow, [slug, radius-authentication]]
       stage: !Find [authentik_stages_user_login.userloginstage, [name, radius-user-login]]
       order: 30
+      # Evaluate radius-login-source when the stage is reached, after the
+      # password and MFA checks, so it records the identified user.
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+
+  # Add the attributes the RADIUS client sent (Calling-Station-Id is the
+  # user's source address on network devices) to the login event, as
+  # auth_method_args.radius. Stock outposts before goauthentik/authentik#28505
+  # do not pass them on; nothing is added then. It never refuses a login.
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: radius-login-source
+    attrs:
+      name: radius-login-source
+      expression: |
+        prefix = "goauthentik.io/outpost/radius/"
+        try:
+            params = request.http_request.session.get("authentik/flows/get", {})
+            radius = {
+                key: params[prefix + key]
+                for key in ("calling_station_id", "nas_identifier", "nas_ip_address")
+                if params.get(prefix + key)
+            }
+            if radius:
+                plan = request.context["flow_plan"].context
+                plan.setdefault("auth_method_args", {})["radius"] = radius
+        except Exception as exc:
+            ak_logger.warning("radius-login-source failed", exc=str(exc))
+        return True
+
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf radius-binding-user-login
+      order: 0
+    attrs:
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, radius-login-source]]
+      # A failing evaluation must not block logins.
+      failure_result: true
 
   # Invalidation flow (required by RadiusProvider in 2026.x)
   - model: authentik_flows.flow
