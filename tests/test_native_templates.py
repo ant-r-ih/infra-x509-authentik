@@ -92,6 +92,8 @@ class NativeTemplates(unittest.TestCase):
         policy = next(e for e in entries if e['model'] == 'authentik_policies_expression.expressionpolicy'
                       and e['identifiers']['name'] == 'radius-login-source')
         self.assertIn('calling_station_id', policy['attrs']['expression'])
+        self.assertIn('goauthentik.io/outpost/radius/rfc2865/', policy['attrs']['expression'])
+        self.assertIn('request.context.get("outpost")', policy['attrs']['expression'])
         self.assertTrue(policy['attrs']['expression'].rstrip().endswith('return True'))
         binding = next(e for e in entries if e['model'] == 'authentik_policies.policybinding'
                        and e['identifiers']['target'] == ('KeyOf', 'radius-binding-user-login'))

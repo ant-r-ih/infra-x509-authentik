@@ -112,22 +112,28 @@ entries:
 
   # Add the attributes the RADIUS client sent (Calling-Station-Id is the
   # user's source address on network devices) to the login event, as
-  # auth_method_args.radius. Stock outposts before goauthentik/authentik#28505
-  # do not pass them on; nothing is added then. It never refuses a login.
+  # auth_method_args.radius. Outposts with goauthentik/authentik#28505 pass
+  # them and core puts them in context["outpost"]; older stock outposts drop
+  # them, and nothing is added then. It never refuses a login. The binding
+  # evaluates it when the stage runs, as flow plans are cached.
   - model: authentik_policies_expression.expressionpolicy
     identifiers:
       name: radius-login-source
     attrs:
       name: radius-login-source
       expression: |
-        prefix = "goauthentik.io/outpost/radius/"
         try:
-            params = request.http_request.session.get("authentik/flows/get", {})
-            radius = {
-                key: params[prefix + key]
-                for key in ("calling_station_id", "nas_identifier", "nas_ip_address")
-                if params.get(prefix + key)
-            }
+            outpost = request.context.get("outpost") or {}
+            # Pre-merge patched outposts (2026.11.0-pr28505) send the old names
+            # as query parameters; drop this once a release carries #28505.
+            legacy = request.http_request.session.get("authentik/flows/get", {})
+            radius = {}
+            for key in ("calling_station_id", "nas_identifier", "nas_ip_address"):
+                value = outpost.get("goauthentik.io/outpost/radius/rfc2865/" + key) or legacy.get(
+                    "goauthentik.io/outpost/radius/" + key
+                )
+                if value:
+                    radius[key] = value
             if radius:
                 plan = request.context["flow_plan"].context
                 plan.setdefault("auth_method_args", {})["radius"] = radius

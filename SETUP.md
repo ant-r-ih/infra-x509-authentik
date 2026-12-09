@@ -380,9 +380,12 @@ The NLB UDP 1812 listener is not yet bound to that Service.
 The SSH demo device sends the SSH client's address as `Calling-Station-Id`.
 The `radius-login-source` policy adds it, with `NAS-Identifier` and
 `NAS-IP-Address`, to the `login` event as `auth_method_args.radius`; it never
-refuses a login. Upstream outposts drop these attributes until
-[goauthentik/authentik#28505](https://github.com/goauthentik/authentik/pull/28505)
-is released, so the login event has no `radius` entry with the default image.
+refuses a login. [goauthentik/authentik#28505](https://github.com/goauthentik/authentik/pull/28505)
+(merged after 2026.11.0) passes them to `context["outpost"]` as
+`goauthentik.io/outpost/radius/rfc2865/*`; with an older stock image the login
+event has no `radius` entry. The policy also reads the pre-merge names sent by
+the `2026.11.0-pr28505` image; once a release carries #28505, set
+`radius_image_tag = ""` and drop that fallback.
 
 To run a patched outpost, set `radius_image_tag` in `terraform.tfvars` and apply;
 Terraform creates an ECR repository (`radius_ecr_repository_url`, destroyed with
