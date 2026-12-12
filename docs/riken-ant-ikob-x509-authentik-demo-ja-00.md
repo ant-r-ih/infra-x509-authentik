@@ -144,7 +144,7 @@ Passkey と OTP によるサインインは、大がかりな導入作業なし�
 
 - **Register a passkey**（既定）: Touch ID、Windows Hello、スマートフォン、セキュリティキー
 - **Register an authenticator app (TOTP)**: QR コードを読み取り、6 桁のコードを入力
-- **Skip for now**: あとから **Settings → MFA Devices** で登録できる
+- **Skip for now**: あとから **Settings → Credentials** で登録できる
 
 ここまで終わるとサインインした状態になります。
 
@@ -262,7 +262,50 @@ edge-sw01>
 
 ---
 
-# 9. パスワードを忘れたら、証明書で再設定
+<style scoped>pre { font-size: 0.66em; }</style>
+
+# 9. ヒント: 1Password CLI で password;code を作る
+
+<div class="flex fw">
+<div style="--fw: 1;">
+
+1Password では、パスワードと今のコードをつなげたフィールドは作れません。RADIUS のパスワードはその場で組み立てます。
+
+- `op read` でパスワードを取り出す
+- `op item get --otp` で今のコードを取り出す
+- SSH のパスワード入力欄に貼り付ける。値はどこにも保存されず、コマンドライン引数にも出ない
+
+### エージェントごとに OTP を分ける
+
+- 人、端末、エージェントごとに、**Settings → Credentials** で TOTP を別々に登録できる。どのコードでも通る
+- 1 つを外すと、そのエージェントだけが使えなくなる
+
+<small>保管庫名とアイテム名は例です。コードを間違えたら、次のコードまで（約 30 秒）待ってください。</small>
+
+</div>
+<div style="--fw: 1.2;">
+
+```sh
+# その場で 1 回
+printf '%s;%s' \
+  "$(op read 'op://Private/auth.shikob.net/password')" \
+  "$(op item get 'auth.shikob.net' --otp)" | pbcopy
+ssh -o PubkeyAuthentication=no 1234@auth.shikob.net
+
+# 繰り返し使う（~/.zshrc）
+radpw() {
+  printf '%s;%s' "$(op read "op://Private/$1/password")" \
+    "$(op item get "$1" --otp)"
+}
+radpw auth.shikob.net | pbcopy
+```
+
+</div>
+</div>
+
+---
+
+# 10. パスワードを忘れたら、証明書で再設定
 
 <div class="flex fw">
 <div style="--fw: 1;">
@@ -284,7 +327,7 @@ edge-sw01>
 
 ---
 
-# 10. うまくいかないとき
+# 11. うまくいかないとき
 
 | 症状 | 対処 |
 |---|---|

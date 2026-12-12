@@ -144,7 +144,7 @@ Passkey and OTP sign-in can take minutes, not a project.
 
 - **Register a passkey** (default): Touch ID, Windows Hello, a phone or a security key
 - **Register an authenticator app (TOTP)**: scan the QR code, enter the 6-digit code
-- **Skip for now**: add one later in **Settings → MFA Devices**
+- **Skip for now**: add one later in **Settings → Credentials**
 
 After this step you are signed in.
 
@@ -262,7 +262,50 @@ edge-sw01>
 
 ---
 
-# 9. Forgot your password? Reset it with your certificate
+<style scoped>pre { font-size: 0.66em; }</style>
+
+# 9. Tip: password;code from the 1Password CLI
+
+<div class="flex fw">
+<div style="--fw: 1;">
+
+1Password cannot combine the password and the current code in one field, so build the RADIUS password inline:
+
+- `op read` gives the password
+- `op item get --otp` gives the current code
+- Paste it at the SSH password prompt; nothing is stored, and no value appears as a command-line argument
+
+### One OTP per agent
+
+- Register a separate TOTP for each person, device or agent in **Settings → Credentials**; any of them works
+- Removing one revokes only that agent
+
+<small>Vault and item names are examples. After a failed code, wait for a new one (about 30 s).</small>
+
+</div>
+<div style="--fw: 1.2;">
+
+```sh
+# one-off
+printf '%s;%s' \
+  "$(op read 'op://Private/auth.shikob.net/password')" \
+  "$(op item get 'auth.shikob.net' --otp)" | pbcopy
+ssh -o PubkeyAuthentication=no 1234@auth.shikob.net
+
+# reusable, in ~/.zshrc
+radpw() {
+  printf '%s;%s' "$(op read "op://Private/$1/password")" \
+    "$(op item get "$1" --otp)"
+}
+radpw auth.shikob.net | pbcopy
+```
+
+</div>
+</div>
+
+---
+
+# 10. Forgot your password? Reset it with your certificate
 
 <div class="flex fw">
 <div style="--fw: 1;">
@@ -284,7 +327,7 @@ edge-sw01>
 
 ---
 
-# 10. Troubleshooting
+# 11. Troubleshooting
 
 | Problem | What to do |
 |---|---|
