@@ -96,7 +96,8 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(user.name, 'Alice, Example+')
         self.assertEqual(user.email, 'alice+test@example.org')
         self.assertTrue(self.plan.context['is_new_user'])
-        self.assertEqual(user.password, '!')
+        # authentik 2026.11 has no writable User.password; the policy must not pass one.
+        self.assertFalse(hasattr(user, 'password'))
         self.assertTrue(self.plan.context['cert_verified'])
         self.assertEqual(self.plan.context['prompt_data'], {})
         self.assertEqual(user.groups, ['cert-users', 'radius-users'])

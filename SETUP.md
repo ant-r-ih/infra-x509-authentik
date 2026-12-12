@@ -469,6 +469,26 @@ but certificate onboarding must not authenticate the user. An untrusted supplied
 certificate must be rejected. Check `kubectl get pods -n authentik-edge` and
 target group health.
 
+## End-to-end onboarding check
+
+`tests/e2e_onboarding.py` enrolls two brand-new users (one without MFA, one
+with TOTP) against a running deployment, checks the password rules, the
+account and groups, RADIUS logins from inside the ssh-demo Pod (skipped when
+it is not deployed) and a returning certificate login, then deletes the users.
+It needs only a kubeconfig, no local state:
+
+```sh
+.venv/bin/python tests/e2e_onboarding.py --kubeconfig ~/.kube/x509-authentik-eks
+kind get kubeconfig --name authentik-dev > /tmp/authentik-kind.kubeconfig
+.venv/bin/python tests/e2e_onboarding.py --kubeconfig /tmp/authentik-kind.kubeconfig --context kind-authentik-dev
+```
+
+Run it after every authentik upgrade and blueprint change. It talks to
+authentik-server through a port-forward with a synthetic certificate header,
+so it tests the flow and policies; nginx mTLS is covered by `kind_integration.py`.
+authentik 2026.11 moved passwords to `PasswordDevice`; an onboarding policy
+that still set `User.password` broke only first-time enrollment there.
+
 ## Monitoring and logs (AWS only)
 
 With `observability_enabled = true` (the default), Terraform installs the

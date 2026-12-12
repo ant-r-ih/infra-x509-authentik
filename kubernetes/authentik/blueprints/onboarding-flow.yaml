@@ -38,6 +38,18 @@ entries:
       authentication: none
       layout: stacked
 
+  # Every certificate-enrolled user (cert-users) may open the admin interface
+  # read-only. authentik's default blueprint creates the "authentik Read-only"
+  # role: view_* on all models plus access_admin_interface. It does not expose
+  # the RADIUS shared secret, token keys or private keys, and grants no writes.
+  - model: authentik_core.group
+    identifiers:
+      name: cert-users
+    attrs:
+      name: cert-users
+      roles:
+        - !Find [authentik_rbac.role, [name, authentik Read-only]]
+
   # ── Policy A: cert-lookup ─────────────────────────────────────────
   # Parses the mTLS header and looks up an EXISTING user.
   # Runs at order=0 on the FlowStageBinding (evaluate_on_plan=True).
@@ -143,7 +155,9 @@ entries:
                 "name": full_name,
                 "email": email,
                 "is_active": True,
-                "password": "!",  # unusable until the required password stage completes
+                # No password: unusable until the required password stage completes.
+                # authentik 2026.11 keeps passwords in PasswordDevice; User.password is
+                # read-only there, and 2026.8 treats an empty password as unusable.
                 "attributes": {"enrollment_source": "x509"},
             },
         )
